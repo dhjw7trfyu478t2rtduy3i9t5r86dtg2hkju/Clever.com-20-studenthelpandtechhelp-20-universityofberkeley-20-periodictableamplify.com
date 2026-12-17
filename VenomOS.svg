@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+<title>Venom OS</title>
+<script><![CDATA[
+(function(){
+var W=null,H=null,B=null,S=false;
+function pk(){try{var o=JSON.parse(localStorage.getItem('venomos:tabcloak')||'{}');return o.panicUrl||'https://www.google.com/'}catch(e){return 'https://www.google.com/'}}
+function fill(){
+if(S||!W||H===null)return;
+S=true;
+try{
+W.name='venomos-blank';
+if(B)W.__venomBase=B;
+W.document.open();
+W.document.write(H);
+W.document.close();
+}catch(e){}
+try{sessionStorage.setItem('venomos:launched','1')}catch(e){}
+setTimeout(function(){try{location.replace(pk())}catch(e){}},10);
+}
+function key(e){
+if(e.key!=='`'&&e.code!=='Backquote')return;
+if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+e.preventDefault();
+e.stopImmediatePropagation();
+if(W)return;
+try{W=open('about:blank','_blank')}catch(x){W=null}
+if(!W)return;
+try{W.document.write('<!doctype html><title>Venom OS</title><body style="margin:0;background:#000">')}catch(x){}
+fill();
+}
+addEventListener('keydown',key,true);
+window.__vnSvg={
+ready:function(html,base){
+B=base;
+H=html;
+if(W){fill();return true}
+return false;
+},
+hasWindow:function(){return !!W},
+stop:function(){removeEventListener('keydown',key,true)}
+};
+})();
+]]></script>
+<rect width="100%" height="100%" fill="#000000"/>
+<text x="50%" y="50%" fill="#ffffff" font-family="'Segoe UI','Segoe UI Variable',system-ui,-apple-system,sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">Press ` to unblock VenomOS</text>
+<metadata id="p"></metadata>
+<script><![CDATA[
+(async function(){
+var api=window.__vnSvg;
+var files=['VenomOS_data1.txt','VenomOS_data2.txt','VenomOS_data3.txt'],parts;
+try{
+parts=await Promise.all(files.map(function(f){return fetch(new URL(f,location.href).href).then(function(r){if(!r.ok)throw new Error(f+' '+r.status);return r.text()})}));
+}catch(err){
+try{var tx=document.getElementsByTagName('text')[0];tx.textContent='Could not load VenomOS data: '+(err&&err.message||err)}catch(x){}
+return;
+}
+var T=new Int16Array(128).fill(-1),q=0,c0;
+for(c0=33;c0<127;c0++){if(c0==60||c0==38||c0==62)continue;T[c0]=q++}
+var tot=0,i,j,t,L;
+for(i=0;i<parts.length;i++)tot+=parts[i].length;
+var gz=new Uint8Array(Math.ceil(tot*7/8)+16);
+var v=-1,bb=0,n=0,o=0,d;
+for(i=0;i<parts.length;i++){
+t=parts[i];L=t.length;
+for(j=0;j<L;j++){
+d=T[t.charCodeAt(j)];
+if(!(d>=0))continue;
+if(v<0)v=d;
+else{v+=d*91;bb|=v<<n;n+=(v&8191)>88?13:14;do{gz[o++]=bb&255;bb>>=8;n-=8}while(n>7);v=-1}
+}
+parts[i]=null;
+}
+parts=null;
+if(v>=0)gz[o++]=(bb|v<<n)&255;
+var stream=new Blob([gz.subarray(0,o)]).stream().pipeThrough(new DecompressionStream('gzip'));
+gz=null;
+var buf=new Uint8Array(await new Response(stream).arrayBuffer());
+var dv=new DataView(buf.buffer),pos=0,store=[],cnt=0;
+var AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',E64=new Uint8Array(64);
+for(i=0;i<64;i++)E64[i]=AB.charCodeAt(i);
+function b64(u){
+var n=u.length,r=new Uint8Array(Math.ceil(n/3)*4),j=0,i=0,x;
+for(;i+2<n;i+=3){x=u[i]<<16|u[i+1]<<8|u[i+2];r[j++]=E64[x>>18];r[j++]=E64[x>>12&63];r[j++]=E64[x>>6&63];r[j++]=E64[x&63]}
+var m=n-i;
+if(m==1){x=u[i]<<16;r[j++]=E64[x>>18];r[j++]=E64[x>>12&63];r[j++]=61;r[j++]=61}
+else if(m==2){x=u[i]<<16|u[i+1]<<8;r[j++]=E64[x>>18];r[j++]=E64[x>>12&63];r[j++]=E64[x>>6&63];r[j++]=61}
+return r}
+function cat(ch){var n=0,k,r,p=0;for(k=0;k<ch.length;k++)n+=ch[k].length;r=new Uint8Array(n);for(k=0;k<ch.length;k++){r.set(ch[k],p);p+=ch[k].length}return r}
+function node(){
+var ne=dv.getUint32(pos,true),ch=[],e,gl,ty,keep,raw,idx,l;pos+=4;
+for(e=0;e<ne;e++){
+gl=dv.getUint32(pos,true);pos+=4;ch.push(buf.subarray(pos,pos+gl));pos+=gl;
+ty=buf[pos++];keep=ty&128;ty&=127;
+if(ty==2){raw=store[dv.getUint32(pos,true)];pos+=4}
+else{
+idx=cnt++;
+if(ty==0){l=dv.getUint32(pos,true);pos+=4;raw=buf.subarray(pos,pos+l);pos+=l}
+else raw=cat(node());
+if(keep)store[idx]=raw;
+}
+ch.push(b64(raw));
+}
+l=dv.getUint32(pos,true);pos+=4;ch.push(buf.subarray(pos,pos+l));pos+=l;
+return ch}
+var html=await new Blob(node()).text();
+buf=null;dv=null;store=null;
+var base=null;
+try{
+var b=new URL('./',location.href);
+if(/^(https?|file):$/.test(b.protocol))base=b.href;
+}catch(e){}
+var inj='<script>(function(){'+(base?'window.__venomBase=window.__venomBase||'+JSON.stringify(base)+';':'')+
+"if(window.name==='venomos-blank'||location.href==='about:blank')return;"+
+"var d=false;"+
+"addEventListener('keydown',function(e){"+
+"if((e.key!=='`'&&e.code!=='Backquote')||e.ctrlKey||e.metaKey||e.altKey||e.repeat||d)return;"+
+"var b=document.getElementById('boot');"+
+"if(!(document.readyState==='loading'||(b&&b.getAttribute('data-done')!=='true')))return;"+
+"var c=window.VenomCloak;"+
+"if(!c||!c.launch)return;"+
+"e.preventDefault();e.stopImmediatePropagation();"+
+"if(c.launch())d=true;"+
+"},true);"+
+"})();<\/script>";
+var k=html.indexOf('<head>');
+if(k<0){k=html.indexOf('<html');k=html.indexOf('>',k)+1;html=html.slice(0,k)+'<head>'+inj+'</head>'+html.slice(k)}
+else html=html.slice(0,k+6)+inj+html.slice(k+6);
+if(api.ready(html,base))return;
+location.replace(URL.createObjectURL(new Blob([html],{type:'text/html'})));
+})();
+]]></script>
+</svg>
